@@ -25,12 +25,13 @@ export function clean(value: string): string {
 
 export function canonicalUrl(raw: string): string {
   const url = new URL(raw);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || raw.length > 1000) throw new Error("Invalid article URL");
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid article URL");
   url.hash = "";
   for (const key of [...url.searchParams.keys()]) {
     if (key.toLowerCase().startsWith("utm_") || ["fbclid", "gclid"].includes(key.toLowerCase())) url.searchParams.delete(key);
   }
   if (url.hostname === "arxiv.org") url.pathname = url.pathname.replace(/(\/abs\/\d+\.\d+)v\d+$/, "$1");
+  if (url.href.length > 1000) throw new Error("Invalid article URL");
   return url.href;
 }
 

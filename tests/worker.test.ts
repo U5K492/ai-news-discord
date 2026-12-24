@@ -3,7 +3,7 @@ import { abortAllDurableObjects, createExecutionContext, createScheduledControll
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SOURCES } from "../src/sources";
 import { message } from "../src/discord";
-import { parseFeed, select } from "../src/feeds";
+import { canonicalUrl, parseFeed, select } from "../src/feeds";
 import app from "../src/index";
 
 const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -15,12 +15,14 @@ const feed = `<feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Office furniture</title><link href="https://example.org/furniture"/><published>${recent}</published></entry>
 </feed>`;
 
+let feedXml = feed;
 let failAll = false;
 let postCount = 0;
 let uncertain = false;
 let redirect = false;
 beforeEach(async () => {
   await reset();
+  feedXml = feed;
   failAll = false;
   postCount = 0;
   uncertain = false;
@@ -28,7 +30,7 @@ beforeEach(async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     new Request(input, init);
     const url = String(input);
-    if (SOURCES.some(source => source.url === url)) return new Response(feed, { status: failAll ? 503 : 200 });
+    if (SOURCES.some(source => source.url === url)) return new Response(feedXml, { status: failAll ? 503 : 200 });
     if (url === "https://discord.com/api/webhooks/123/test-token?wait=true") {
       postCount++;
       if (uncertain) throw new Error("connection lost");
@@ -79,6 +81,13 @@ it("sends via webhook with mentions disabled and does not resend a confirmed art
   const second = await call("/run");
   expect(second.status).toBe(200);
   expect((await second.json() as { sent: number }).sent).toBe(0);
+  expect(postCount).toBe(1);
+});
+
+it("skips an article whose encoded URL is too long and delivers the rest", async () => {
+  feedXml = feed.replace("<entry>", `<entry><title>LLM agent model release guide</title><link href="https://example.org/${"あ".repeat(300)}"/><published>${recent}</published></entry><entry>`);
+  const response = await call("/run");
+  expect(await response.json()).toMatchObject({ sent: 1, articles: [{ url: "https://example.org/agent" }] });
   expect(postCount).toBe(1);
 });
 
@@ -182,4 +191,15 @@ it("keeps future and undated items out of the digest", () => {
 it("keeps very long titles and emoji abstracts within the Discord limit", () => {
   const article = { title: "LLM " + "😀".repeat(500), summary: "😀".repeat(2000), source: "Research", priority: 0, published: recent, url: "https://example.org/" + "a".repeat(950) };
   expect(message(article, 1, 1, Date.now(), ["Unavailable"] ).length).toBeLessThanOrEqual(2000);
+});
+
+it("measures the article URL as it is sent, after encoding and removing tracking parameters", () => {
+  const base = "https://example.org/";
+  const accepts = (url: string) => {
+    try { canonicalUrl(url); return true; } catch { return false; }
+  };
+  expect(accepts(base + "a".repeat(1000 - base.length))).toBe(true);
+  expect(accepts(base + "a".repeat(1001 - base.length))).toBe(false);
+  expect(accepts(base + "あ".repeat(109))).toBe(false);
+  expect(accepts(`${base}agent?utm_content=${"a".repeat(1000)}`)).toBe(true);
 });

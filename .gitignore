@@ -6,6 +6,7 @@ node_modules/
 .env
 .env.*
 .secrets.json
+.worker-url
 .secrets.*.json
 !.secrets.example.json
 secrets.json

@@ -97,7 +97,7 @@ Workers の基本料金と無料枠は [Workers の公式料金](https://develop
 ## まずローカルで確認する
 
 Node.js **24.15.0** と pnpm **11.21.0** を推奨する。
-両方のバージョンを [.mise.toml](.mise.toml) と [ci.yml](.github/workflows/ci.yml) に固定している。
+両方のバージョンを [.mise.toml](.mise.toml) に固定している。CI は Node.js のバージョンを [ci.yml](.github/workflows/ci.yml) から、pnpm のバージョンを [package.json](package.json) から読む。
 Node・pnpm を用意し、リポジトリのルートで実行する。
 
 mise のシェル連携を使う場合は、設定を信頼し、必要な 2 ツールだけを指定してインストールする。
@@ -183,6 +183,13 @@ Cloudflare アカウントが複数ある場合は、配置前に `wrangler.json
 ### 4. 本番の候補を確認する
 
 以下の `YOUR-SUBDOMAIN` を配置時の出力に置き換える。
+最初に Worker の URL を `.worker-url` に登録する。手で打たず、配置時の出力からコピーする。
+管理 CLI はこの URL か手元の Worker にだけトークンを送るので、URL を打ち間違えてもトークンは渡らない。
+このファイルは git 管理の対象外。
+
+```sh
+echo "https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev" > .worker-url
+```
 
 ```sh
 curl https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev/health
@@ -262,6 +269,7 @@ AI_NEWS_SECRETS_FILE=/absolute/path/to/secrets.json pnpm control https://ai-news
 ```
 
 環境変数 `ADMIN_TOKEN` が設定されている場合は、ファイルより優先する。
+登録した Worker の URL を別の場所に置く場合は、`AI_NEWS_WORKER_URL_FILE` にファイルのパスを指定する。
 
 実行ログは Cloudflare Dashboard の Worker Logs、または次のコマンドで確認する。
 

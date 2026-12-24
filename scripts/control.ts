@@ -6,7 +6,17 @@ if (!base || !["preview", "run", "status", "resolve-sent", "resolve-not-sent"].i
 const resolve = action.startsWith("resolve-");
 if (resolve && !articleUrl) throw new Error("確認結果を記録する記事 URL を指定してください");
 const endpoint = new URL(`/${resolve ? "resolve" : action}`, base);
-if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost" && endpoint.hostname !== "127.0.0.1") throw new Error("HTTPS の Worker URL を指定してください");
+if (endpoint.hostname !== "localhost" && endpoint.hostname !== "127.0.0.1") {
+  if (endpoint.protocol !== "https:") throw new Error("HTTPS の Worker URL を指定してください");
+  const path = process.env.AI_NEWS_WORKER_URL_FILE ?? new NodeURL("../.worker-url", import.meta.url);
+  let registered: string;
+  try {
+    registered = new URL((await readFile(path, "utf8")).trim()).origin;
+  } catch {
+    throw new Error("Worker の URL が登録されていません。デプロイ時に表示された URL を .worker-url に書いてください");
+  }
+  if (endpoint.origin !== registered) throw new Error(`指定した接続先 ${endpoint.origin} は、登録した Worker の URL と違います。打ち間違いでなければ .worker-url を直してください`);
+}
 let token = process.env.ADMIN_TOKEN;
 if (!token) {
   const path = process.env.AI_NEWS_SECRETS_FILE ?? new NodeURL("../.secrets.json", import.meta.url);

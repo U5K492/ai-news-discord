@@ -8,11 +8,12 @@ import { test } from "node:test";
 const execute = promisify(execFile);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const fixture = fileURLToPath(new URL("./fixtures/control-secrets.json", import.meta.url));
+const workerUrl = fileURLToPath(new URL("./fixtures/worker-url.txt", import.meta.url));
 
 function control(args: string[], env: Record<string, string> = {}) {
   return execute(process.execPath, ["--import", "tsx", "scripts/control.ts", ...args], {
     cwd: root,
-    env: { ...process.env, ADMIN_TOKEN: "", AI_NEWS_SECRETS_FILE: fixture, ...env },
+    env: { ...process.env, ADMIN_TOKEN: "", AI_NEWS_SECRETS_FILE: fixture, AI_NEWS_WORKER_URL_FILE: workerUrl, ...env },
     timeout: 10_000
   });
 }
@@ -63,11 +64,26 @@ test("未送信の確認結果を resolve に送る", async () => {
 });
 
 test("秘密設定がない場合は外部通信前に止める", async () => {
-  await assert.rejects(control(["https://example.org", "status"], { AI_NEWS_SECRETS_FILE: "/not-found.json" }), /秘密設定を読み込めません/);
+  await assert.rejects(control(["https://worker.invalid", "status"], { AI_NEWS_SECRETS_FILE: "/not-found.json" }), /秘密設定を読み込めません/);
   const empty = fileURLToPath(new URL("../.secrets.example.json", import.meta.url));
-  await assert.rejects(control(["https://example.org", "status"], { AI_NEWS_SECRETS_FILE: empty }), /ADMIN_TOKEN が未設定/);
+  await assert.rejects(control(["https://worker.invalid", "status"], { AI_NEWS_SECRETS_FILE: empty }), /ADMIN_TOKEN が未設定/);
 });
 
 test("ローカル以外の HTTP URL にはトークンを送らない", async () => {
   await assert.rejects(control(["http://example.org", "status"], { ADMIN_TOKEN: "test-env-token" }), /HTTPS の Worker URL/);
+});
+
+test("登録した Worker と違う接続先にはトークンを送らない", async () => {
+  for (const base of ["https://worker.typo.invalid", "https://worker.invalid:8443", "https://worker.invalid@typo.invalid"]) {
+    await assert.rejects(control([base, "status"]), /登録した Worker の URL と違います/);
+  }
+});
+
+test("Worker の URL が未登録か不正なら外部通信前に止める", async () => {
+  await assert.rejects(control(["https://worker.invalid", "status"], { AI_NEWS_WORKER_URL_FILE: "/not-found.txt" }), /Worker の URL が登録されていません/);
+  await assert.rejects(control(["https://worker.invalid", "status"], { AI_NEWS_WORKER_URL_FILE: fixture }), /Worker の URL が登録されていません/);
+});
+
+test("登録した Worker には接続する", async () => {
+  await assert.rejects(control(["https://worker.invalid/", "status"]), /Worker の応答を確認できませんでした/);
 });
