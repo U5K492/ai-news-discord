@@ -184,6 +184,13 @@ When updating an existing Worker with the same name, check the account and confi
 ### 4. Preview production candidates
 
 Replace `YOUR-SUBDOMAIN` with the subdomain from the deployment output.
+First, register the Worker URL in `.worker-url`. Copy it from the deployment output instead of typing it.
+The management CLI sends the token only to this URL or to a local Worker, so a mistyped URL cannot receive it.
+The file is excluded from Git.
+
+```sh
+echo "https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev" > .worker-url
+```
 
 ```sh
 curl https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev/health
@@ -262,6 +269,7 @@ AI_NEWS_SECRETS_FILE=/absolute/path/to/secrets.json pnpm control https://ai-news
 ```
 
 The `ADMIN_TOKEN` environment variable takes precedence over the file if set.
+To keep the registered Worker URL elsewhere, set `AI_NEWS_WORKER_URL_FILE` to the path of that file.
 
 View execution logs in the Cloudflare Dashboard's Worker Logs, or run:
 

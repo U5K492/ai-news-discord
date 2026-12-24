@@ -22,7 +22,7 @@
 | フィードの内容 | 配信元と、配信元を乗っ取った人 | DOCTYPE と ENTITY の拒否、4 MB と 20 秒の上限、http と https 以外の URL の除外（`src/feeds.ts`）。メンションと、装飾やリンクに使う記号の無害化（`src/discord.ts`）。行頭の `#` と `-`、制御文字は無害化していない |
 | 公開リポジトリ | GitHub の誰でも | 秘密設定は Git の対象外。CI は秘密情報を使わず、権限は `contents: read` だけ |
 | 依存パッケージ | パッケージの公開者 | lockfile での固定、Action のコミット SHA での固定、npm の更新を公開から 7 日待つ Dependabot の設定。Action の更新には待機がない |
-| 管理 CLI の接続先 | 打ち間違えた URL の持ち主 | https のホストか、手元のホストに限り、リダイレクトを追わない（`scripts/control.ts`）。ホスト名は確かめないので、URL を間違えるとトークンが渡る |
+| 管理 CLI の接続先 | 打ち間違えた URL の持ち主 | `.worker-url` に登録した Worker か、手元のホストにだけトークンを送り、リダイレクトを追わない（`scripts/control.ts`）。登録する URL を間違えると守れない |
 
 依存パッケージのコードは Worker の中で動き、webhook URL とトークンを読めます。実行時の依存を足すときは、ここが広がることを考えて判断します。
 
