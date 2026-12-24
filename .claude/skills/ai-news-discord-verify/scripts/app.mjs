@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { connect, createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,10 +83,10 @@ const stop = async (state) => {
   console.log(`stopped ${state.run}: processes gone, ports closed, state removed\nevidence: ${join(dirOf(state.run), "evidence")}`);
 };
 
-const launch = (state, name, args) => {
+const launch = (state, name, args, cwd = repo) => {
   const out = openSync(join(dirOf(state.run), "evidence", `${name}.log`), "a");
   const { ADMIN_TOKEN, ...env } = process.env;
-  const child = spawn(process.execPath, args, { cwd: repo, detached: true, stdio: ["ignore", out, out], env: { ...env, WRANGLER_SEND_METRICS: "false" } });
+  const child = spawn(process.execPath, args, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...env, CLOUDFLARE_SEND_METRICS: "false", WRANGLER_SEND_METRICS: "false" } });
   child.unref();
   state.groups.push(child.pid);
   save(state);
@@ -105,7 +105,7 @@ const inspect = async (state) => {
 };
 
 const start = async () => {
-  if (!existsSync(join(repo, "node_modules", "wrangler"))) fail("dependencies are missing; run pnpm install --frozen-lockfile first");
+  if (!existsSync(join(repo, "node_modules", "cf"))) fail("dependencies are missing; run pnpm install --frozen-lockfile first");
   const run = `${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}-${randomBytes(2).toString("hex")}`;
   const dir = dirOf(run);
   mkdirSync(join(dir, "state"), { recursive: true });
@@ -123,14 +123,18 @@ const start = async () => {
     const vars = { DISCORD_WEBHOOK_URL: FAKE_WEBHOOK, ADMIN_TOKEN: token, VERIFY_STAND_IN: state.standIn, VERIFY_RUN: run, VERIFY_FAKE_WEBHOOK: FAKE_WEBHOOK };
     const envFile = join(dir, "state", "run.env");
     writeFileSync(envFile, Object.entries(vars).map(([key, value]) => `${key}=${value}\n`).join(""), { mode: 0o600 });
-    const worker = launch(state, "worker", [join(repo, "node_modules", "wrangler", "bin", "wrangler.js"), "dev", join(here, "entry.ts"),
-      "--config", join(repo, "wrangler.jsonc"), "--env-file", envFile, "--persist-to", join(dir, "state", "storage"),
-      "--ip", "127.0.0.1", "--port", String(port), "--inspector-port", String(inspector), "--test-scheduled", "--show-interactive-dev-session=false"]);
+    const project = join(dir, "state", "project");
+    mkdirSync(project);
+    symlinkSync(join(repo, "node_modules"), join(project, "node_modules"));
+    copyFileSync(join(repo, "package.json"), join(project, "package.json"));
+    writeFileSync(join(project, "cloudflare.config.ts"), `export { default } from ${JSON.stringify(join(here, "verify.config.ts"))};\n`);
+    const worker = launch(state, "worker", [join(repo, "node_modules", "cf", "bin", "cf"), "dev", "--", "--env-file", envFile, "--persist-to", join(dir, "state", "storage"),
+      "--ip", "127.0.0.1", "--port", String(port), "--inspector-port", String(inspector), "--test-scheduled", "--show-interactive-dev-session=false"], project);
     const workerLog = join(dir, "evidence", "worker.log");
     let problems = ["no answer"];
     await until(async () => {
       if (worker.exitCode !== null) {
-        problems = [`wrangler exited with ${worker.exitCode}, see ${workerLog}`];
+        problems = [`cf dev exited with ${worker.exitCode}, see ${workerLog}`];
         return true;
       }
       if (/Build failed/.test(readFileSync(workerLog, "utf8"))) {

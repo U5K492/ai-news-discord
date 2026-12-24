@@ -13,11 +13,11 @@ async function authorized(request: Request, env: Env): Promise<boolean> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     if (path === "/health" && request.method === "GET") return Response.json({ ok: true, webhookConfigured: !!env.DISCORD_WEBHOOK_URL, schedule: "08:00, 16:00, 00:00 Asia/Tokyo" });
     if (!await authorized(request, env)) return Response.json({ error: "認証が必要です" }, { status: 401 });
-    const digest = env.DIGEST.getByName("daily-discord-channel");
+    const digest = ctx.exports.DigestDelivery.getByName("daily-discord-channel");
     if (path === "/status" && request.method === "GET") return Response.json(await digest.status());
     if (!["/preview", "/run", "/resolve"].includes(path) || request.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
     try {
@@ -34,7 +34,7 @@ export default {
       return Response.json({ error: message }, { status: 502 });
     }
   },
-  async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(env.DIGEST.getByName("daily-discord-channel").run(false).then(() => undefined));
+  async scheduled(_controller, _env, ctx) {
+    ctx.waitUntil(ctx.exports.DigestDelivery.getByName("daily-discord-channel").run(false).then(() => undefined));
   }
 } satisfies ExportedHandler<Env>;

@@ -4,7 +4,7 @@ description: Drive the ai-news-discord Worker through its management CLI and sch
 ---
 # ai-news-discord-verify
 
-Runs the real Worker in `wrangler dev` and drives it with the real management CLI (`scripts/control.ts`). Every outbound request the Worker makes ends at a local stand-in, so nothing reaches Discord or the public feeds.
+Runs the real Worker in `cf dev` and drives it with the real management CLI (`scripts/control.ts`). Every outbound request the Worker makes ends at a local stand-in, so nothing reaches Discord or the public feeds.
 
 All commands run from the repository root. `app` below means `node .claude/skills/ai-news-discord-verify/scripts/app.mjs`.
 
