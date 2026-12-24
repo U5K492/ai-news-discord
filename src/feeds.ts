@@ -20,7 +20,8 @@ function text(value: unknown): string {
 }
 
 export function clean(value: string): string {
-  return decode(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  const end = value.lastIndexOf(">") + 1;
+  return decode(value.slice(0, end).replace(/<[^>]*>/g, " ") + value.slice(end)).replace(/\s+/g, " ").trim();
 }
 
 export function canonicalUrl(raw: string): string {
