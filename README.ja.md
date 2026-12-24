@@ -96,7 +96,7 @@ Workers の基本料金と無料枠は [Workers の公式料金](https://develop
 
 ## まずローカルで確認する
 
-Node.js **24.15.0** と pnpm **11.21.0** を推奨する。
+Node.js **24.24.0** と pnpm **11.21.0** を推奨する。
 両方のバージョンを [.mise.toml](.mise.toml) に固定している。CI は Node.js のバージョンを [ci.yml](.github/workflows/ci.yml) から、pnpm のバージョンを [package.json](package.json) から読む。
 Node・pnpm を用意し、リポジトリのルートで実行する。
 
@@ -104,7 +104,7 @@ mise のシェル連携を使う場合は、設定を信頼し、必要な 2 ツ
 
 ```sh
 mise trust .mise.toml
-mise install node@24.15.0 pnpm@11.21.0
+mise install node@24.24.0 pnpm@11.21.0
 ```
 
 mise を使わない場合も、この 2 つのバージョンを用意する。
@@ -122,7 +122,7 @@ Discord への投稿・履歴更新はせず、Cloudflare のログインや秘�
 ```sh
 pnpm check
 pnpm test
-pnpm exec wrangler deploy --dry-run
+pnpm exec cf deploy --dry-run
 ```
 
 Worker のテストは Workers ランタイムと SQLite を使い、外部フィードと Discord を模擬する。
@@ -164,20 +164,20 @@ writeFileSync(".secrets.json", JSON.stringify(settings, null, 2) + "\n", { flag:
 
 `.secrets.json` は git 管理の対象外。
 GitHub に保存するのは空の [.secrets.example.json](.secrets.example.json) のみ。
-秘密の値は `wrangler.jsonc` や README に書かない。
+秘密の値は `cloudflare.config.ts` や README に書かない。
 
 ### 3. Cloudflare にログインして配置する
 
 ```sh
-pnpm exec wrangler login
-pnpm exec wrangler whoami
+pnpm exec cf auth login
+pnpm exec cf auth whoami
 pnpm run deploy --secrets-file .secrets.json
 ```
 
 このコマンドで Worker・Cron・SQLite Durable Object を配置し、秘密設定も同時に登録する。
 Cron は秘密設定なしでは投稿できないため、初回は `--secrets-file` を付ける。
 配置後に表示される `https://ai-news-discord.<サブドメイン>.workers.dev` が Worker の URL になる。
-Cloudflare アカウントが複数ある場合は、配置前に `wrangler.jsonc` の `account_id` で対象を指定する。
+Cloudflare アカウントが複数ある場合は、配置前に `cloudflare.config.ts` の `accountId` で対象を指定する。
 既存の同名 Worker を更新する場合は、そのアカウントと設定を確認する。
 
 ### 4. 本番の候補を確認する
@@ -210,14 +210,14 @@ Cron 設定の反映には時間がかかることがある。[Cloudflare Cron �
 
 ## 設定の変更
 
-秘密以外の設定は [wrangler.jsonc](wrangler.jsonc) と `src/` で管理する。
+秘密以外の設定は [cloudflare.config.ts](cloudflare.config.ts) と `src/` で管理する。
 変更後に型生成・チェックを行い、配置し直す。
 
 | 変更したい内容 | 場所 | 初期値・範囲 |
 | --- | --- | --- |
-| 1 回の最大記事数 | `wrangler.jsonc` → `vars.ARTICLE_LIMIT` | `5`、1–10 |
-| 何時間前までの記事を探すか | `wrangler.jsonc` → `vars.LOOKBACK_HOURS` | `48`、1–168 |
-| 配信時刻 | `wrangler.jsonc` → `triggers.crons` | `0 7,15,23 * * *` |
+| 1 回の最大記事数 | `cloudflare.config.ts` → `worker.env.ARTICLE_LIMIT` | `5`、1–10 |
+| 何時間前までの記事を探すか | `cloudflare.config.ts` → `worker.env.LOOKBACK_HOURS` | `48`、1–168 |
+| 配信時刻 | `cloudflare.config.ts` → `worker.triggers` | `0 7,15,23 * * *` |
 | 情報源・情報源の優先度 | `src/sources.ts` | 登録済み 5 フィード |
 | 関連キーワード・同じ情報源の上限 | `src/feeds.ts` → `score()` / `select()` | 同じ情報源は各回 2 件 |
 | 通知の文面 | `src/discord.ts` → `message()` | 日本語の見出し＋原文のタイトル・概要 |
@@ -236,7 +236,7 @@ Cron の時刻は UTC。日本時間との対応は次のとおり。
 pnpm types
 pnpm check
 pnpm test
-pnpm exec wrangler deploy --dry-run
+pnpm exec cf deploy --dry-run
 pnpm run deploy
 ```
 
@@ -274,7 +274,7 @@ AI_NEWS_SECRETS_FILE=/absolute/path/to/secrets.json pnpm control https://ai-news
 実行ログは Cloudflare Dashboard の Worker Logs、または次のコマンドで確認する。
 
 ```sh
-pnpm exec wrangler tail
+pnpm exec cf observability tail --worker ai-news-discord
 ```
 
 ローカルで管理 API を動かす場合は `.dev.vars.example` を `.dev.vars` にコピーし、同じ秘密設定を入力して `pnpm dev` を実行する。
@@ -326,8 +326,7 @@ pnpm control https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev resolve-not-sent
 ├── .github/workflows/ci.yml      GitHub の push / PR でチェック
 ├── .secrets.example.json        本番・管理 CLI 用の空の秘密設定例
 ├── .dev.vars.example            ローカル Worker 用の空の秘密設定例
-├── wrangler.jsonc               Worker・Cron・SQLite の設定
-├── worker-configuration.d.ts     pnpm types で生成する型
+├── cloudflare.config.ts         Worker・Cron・SQLite の設定
 ├── package.json                 コマンド・依存パッケージ
 ├── pnpm-lock.yaml               依存のバージョン固定
 ├── src/
@@ -349,7 +348,7 @@ pnpm control https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev resolve-not-sent
 ## GitHub での管理
 
 このディレクトリが単独の Git リポジトリのルート。
-`pnpm-lock.yaml`、`wrangler.jsonc`、空の設定例を含めて管理し、実際の秘密設定・`node_modules/`・`.wrangler/` はコミットしない。
+`pnpm-lock.yaml`、`cloudflare.config.ts`、空の設定例を含めて管理し、実際の秘密設定・`node_modules/`・`.wrangler/`・`.cloudflare/` はコミットしない。
 
 [GitHub Actions の CI](.github/workflows/ci.yml) は push と Pull Request で、依存の固定インストール → 型チェック → テスト → Worker の dry-run を実行する。
 Discord Webhook や Cloudflare 認証を登録する必要はない。

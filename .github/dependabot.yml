@@ -13,10 +13,12 @@ updates:
     groups:
       cloudflare:
         patterns:
+          - cf
           - wrangler
           - "@cloudflare/*"
       npm-minor-and-patch:
         exclude-patterns:
+          - cf
           - wrangler
           - "@cloudflare/*"
         update-types:
