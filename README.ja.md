@@ -341,6 +341,7 @@ pnpm control https://ai-news-discord.YOUR-SUBDOMAIN.workers.dev resolve-not-sent
 │   └── control.ts               本番・ローカルの管理 API 呼び出し
 └── tests/
     ├── worker.test.ts           Workers / SQLite / Discord の振る舞い
+    ├── clean.test.ts            フィードの文字列の整形
     ├── control.test.ts          管理 CLI の認証・要求
     └── fixtures/                模擬の設定データ
 ```

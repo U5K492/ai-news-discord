@@ -341,6 +341,7 @@ This is not an exactly-once delivery guarantee. Confirm the result before resolv
 │   └── control.ts               Production and local management API calls
 └── tests/
     ├── worker.test.ts           Workers, SQLite, and Discord behavior
+    ├── clean.test.ts            HTML cleanup of feed text
     ├── control.test.ts          Management CLI authentication and requests
     └── fixtures/                Mock configuration data
 ```
