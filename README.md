@@ -98,7 +98,7 @@ Check your current plan and usage in the Cloudflare Dashboard.
 ## Local preview and checks
 
 Use Node.js **24.15.0** and pnpm **11.21.0**.
-Both versions are pinned in [.mise.toml](.mise.toml) and [ci.yml](.github/workflows/ci.yml).
+Both versions are pinned in [.mise.toml](.mise.toml). CI takes the Node.js version from [ci.yml](.github/workflows/ci.yml) and the pnpm version from [package.json](package.json).
 Run commands from the repository root after setting up Node and pnpm.
 
 If you use mise shell integration, trust the configuration and install only the two required tools:

@@ -97,7 +97,7 @@ Workers の基本料金と無料枠は [Workers の公式料金](https://develop
 ## まずローカルで確認する
 
 Node.js **24.15.0** と pnpm **11.21.0** を推奨する。
-両方のバージョンを [.mise.toml](.mise.toml) と [ci.yml](.github/workflows/ci.yml) に固定している。
+両方のバージョンを [.mise.toml](.mise.toml) に固定している。CI は Node.js のバージョンを [ci.yml](.github/workflows/ci.yml) から、pnpm のバージョンを [package.json](package.json) から読む。
 Node・pnpm を用意し、リポジトリのルートで実行する。
 
 mise のシェル連携を使う場合は、設定を信頼し、必要な 2 ツールだけを指定してインストールする。
